@@ -1,21 +1,23 @@
 #ifndef APPRENTISSAGE_H
 #define APPRENTISSAGE_H
 
+#include <stdio.h>
 #include "csv.h"
 #include "reseau.h"
 
-/*
- * Auteur : James
- * calculer_mse : erreur quadratique moyenne du reseau sur un jeu de donnees.
- * Parametres : r (reseau), data (echantillons normalises), n (nombre d'echantillons)
- * Retour : MSE moyenne sur les n echantillons (0.0 si n <= 0)
- */
+/* Hyperparametres */
+#define NB_EPOQUES 2000
+#define ETA 0.01
+
+void propagation_avant(Reseau *r, double *entrees);
+void retropropagation(Reseau *r, double *entrees, double cible, double eta);
 double calculer_mse(Reseau *r, Echantillon *data, int n);
 
-/* Propagation avant : remplit r->h1, r->h2 et r->out a partir de entrees[N_IN] */
-void propagation_avant(Reseau *r, double *entrees);
+/* Entrainement multi-epoques : melange le train a chaque epoque,
+   ecrit la MSE de chaque epoque dans f_res (peut etre NULL) */
+void entrainer(Reseau *r, Echantillon *train, int n_train, FILE *f_res);
 
-/* Retropropagation : met a jour poids et biais pour un echantillon (cible normalisee, taux eta) */
-void retropropagation(Reseau *r, double *entrees, double cible, double eta);
+/* Fournie par Mathys (melange Fisher-Yates) */
+void melanger(Echantillon *d, int n);
 
 #endif

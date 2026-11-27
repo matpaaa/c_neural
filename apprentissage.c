@@ -1,4 +1,5 @@
-/* Auteur : James - Role : propagation avant, retropropagation, calcul de la MSE */
+/* Auteur : James - Role : propagation avant, retropropagation, MSE, entrainement */
+#include <stdio.h>
 #include "apprentissage.h"
 
 double calculer_mse(Reseau *r, Echantillon *data, int n) {
@@ -14,11 +15,11 @@ double calculer_mse(Reseau *r, Echantillon *data, int n) {
     return somme / n;
 }
 
-/* Propagation avant : calcule h1, h2 et out a partir des entrees (tableau de 5 valeurs normalisees) */
+/* Propagation avant : calcule h1, h2 et out a partir des entrees (5 valeurs normalisees) */
 void propagation_avant(Reseau *r, double *entrees) {
     int i, j;
 
-    /* Entrée (5) -> Cachée 1 (8) */
+    /* Entree (5) -> Cachee 1 (8) */
     for (j = 0; j < N_H1; j++) {
         r->h1[j] = r->b1[j];
         for (i = 0; i < N_IN; i++) {
@@ -27,7 +28,7 @@ void propagation_avant(Reseau *r, double *entrees) {
         r->h1[j] = activer(r->act, r->h1[j]);
     }
 
-    /* Cachée 1 (8) -> Cachée 2 (4) */
+    /* Cachee 1 (8) -> Cachee 2 (4) */
     for (j = 0; j < N_H2; j++) {
         r->h2[j] = r->b2[j];
         for (i = 0; i < N_H1; i++) {
@@ -36,7 +37,7 @@ void propagation_avant(Reseau *r, double *entrees) {
         r->h2[j] = activer(r->act, r->h2[j]);
     }
 
-    /* Cachée 2 (4) -> Sortie (1) avec activation linéaire */
+    /* Cachee 2 (4) -> Sortie (1), activation lineaire */
     for (j = 0; j < N_OUT; j++) {
         r->out[j] = r->b3[j];
         for (i = 0; i < N_H2; i++) {
@@ -52,12 +53,12 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
     double d2[N_H2];
     double d1[N_H1];
 
-    /* 1. Calcul de l'erreur sur la couche de sortie (activation linéaire) */
+    /* 1. Erreur sur la couche de sortie (activation lineaire) */
     for (j = 0; j < N_OUT; j++) {
         d3[j] = r->out[j] - cible;
     }
 
-    /* 2. Calcul de l'erreur sur la couche cachée 2 (4 neurones) */
+    /* 2. Erreur sur la couche cachee 2 (4 neurones) */
     for (j = 0; j < N_H2; j++) {
         double somme = 0.0;
         for (i = 0; i < N_OUT; i++) {
@@ -66,7 +67,7 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
         d2[j] = somme * derivee(r->act, r->h2[j]);
     }
 
-    /* 3. Calcul de l'erreur sur la couche cachée 1 (8 neurones) */
+    /* 3. Erreur sur la couche cachee 1 (8 neurones) */
     for (j = 0; j < N_H1; j++) {
         double somme = 0.0;
         for (i = 0; i < N_H2; i++) {
@@ -75,7 +76,7 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
         d1[j] = somme * derivee(r->act, r->h1[j]);
     }
 
-    /* 4. Mise à jour des poids et biais (Cachée 2 -> Sortie) */
+    /* 4. Mise a jour Cachee 2 -> Sortie */
     for (i = 0; i < N_H2; i++) {
         for (j = 0; j < N_OUT; j++) {
             r->W3[i][j] -= eta * r->h2[i] * d3[j];
@@ -83,7 +84,7 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
     }
     for (j = 0; j < N_OUT; j++) r->b3[j] -= eta * d3[j];
 
-    /* 5. Mise à jour des poids et biais (Cachée 1 -> Cachée 2) */
+    /* 5. Mise a jour Cachee 1 -> Cachee 2 */
     for (i = 0; i < N_H1; i++) {
         for (j = 0; j < N_H2; j++) {
             r->W2[i][j] -= eta * r->h1[i] * d2[j];
@@ -91,11 +92,30 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
     }
     for (j = 0; j < N_H2; j++) r->b2[j] -= eta * d2[j];
 
-    /* 6. Mise à jour des poids et biais (Entrée -> Cachée 1) */
+    /* 6. Mise a jour Entree -> Cachee 1 */
     for (i = 0; i < N_IN; i++) {
         for (j = 0; j < N_H1; j++) {
             r->W1[i][j] -= eta * entrees[i] * d1[j];
         }
     }
     for (j = 0; j < N_H1; j++) r->b1[j] -= eta * d1[j];
+}
+
+/* Entrainement multi-epoques avec remelange a chaque epoque */
+void entrainer(Reseau *r, Echantillon *train, int n_train, FILE *f_res) {
+    int epoque, k;
+    double mse;
+
+    for (epoque = 0; epoque < NB_EPOQUES; epoque++) {
+        melanger(train, n_train);
+
+        for (k = 0; k < n_train; k++) {
+            propagation_avant(r, train[k].x);
+            retropropagation(r, train[k].x, train[k].y, ETA);
+        }
+
+        mse = calculer_mse(r, train, n_train);
+        if (f_res) fprintf(f_res, "Epoque %d ; %f\n", epoque, mse);
+        if (epoque % 200 == 0) printf("Epoque %d : MSE = %f\n", epoque, mse);
+    }
 }
