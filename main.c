@@ -12,6 +12,8 @@ int main(void)
         return EXIT_FAILURE;
     }
 
+    shuffle_data(data, count);
+
     printf("%zu mesures valides chargées\n", count);
     free(data);
     return EXIT_SUCCESS;
