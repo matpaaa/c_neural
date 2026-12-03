@@ -125,3 +125,14 @@ failure:
     free(samples);
     return -1;
 }
+
+void shuffle_data(Data *data, size_t count)
+{
+    srand(CSV_SHUFFLE_SEED);
+    for (size_t i = count; i > 1; i--) {
+        size_t j = rand() % i;
+        Data temporary = data[i - 1];
+        data[i - 1] = data[j];
+        data[j] = temporary;
+    }
+}
