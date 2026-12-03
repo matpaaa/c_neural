@@ -11,5 +11,6 @@ typedef struct Data {
 } Data;
 
 int read_data_file(const char *path, Data **data, size_t *count);
+void shuffle_data(Data *data, size_t count);
 
 #endif
