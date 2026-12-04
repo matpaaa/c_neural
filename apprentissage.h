@@ -11,13 +11,11 @@
 
 void propagation_avant(Reseau *r, double *entrees);
 void retropropagation(Reseau *r, double *entrees, double cible, double eta);
-double calculer_mse(Reseau *r, Echantillon *data, int n);
+double calculer_mse(Reseau *r, Data *data, int n);
 
-/* Entrainement multi-epoques : melange le train a chaque epoque,
-   ecrit la MSE de chaque epoque dans f_res (peut etre NULL) */
-void entrainer(Reseau *r, Echantillon *train, int n_train, FILE *f_res);
-
-/* Fournie par Mathys (melange Fisher-Yates) */
-void melanger(Echantillon *d, int n);
+/* Entrainement multi-epoques : melange le train a chaque epoque
+   (shuffle_data de Mathys), ecrit la MSE de chaque epoque dans f_res
+   (peut etre NULL) */
+void entrainer(Reseau *r, Data *train, int n_train, FILE *f_res);
 
 #endif

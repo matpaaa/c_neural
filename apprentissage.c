@@ -1,15 +1,16 @@
 /* Auteur : James - Role : propagation avant, retropropagation, MSE, entrainement */
 #include <stdio.h>
+#include <stdlib.h>
 #include "apprentissage.h"
 
-double calculer_mse(Reseau *r, Echantillon *data, int n) {
+double calculer_mse(Reseau *r, Data *data, int n) {
     int k;
     double somme = 0.0, erreur;
 
     if (n <= 0) return 0.0;
     for (k = 0; k < n; k++) {
-        propagation_avant(r, data[k].x);
-        erreur = r->out[0] - data[k].y;
+        propagation_avant(r, data[k].value);
+        erreur = r->out[0] - data[k].result;
         somme += erreur * erreur;
     }
     return somme / n;
@@ -101,17 +102,28 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
     for (j = 0; j < N_H1; j++) r->b1[j] -= eta * d1[j];
 }
 
+/* Melange Fisher-Yates du train, appele a chaque epoque.
+   Pas de srand ici : l'ordre change a chaque epoque. */
+static void melanger_epoque(Data *d, int n) {
+    int i, j;
+    Data tmp;
+    for (i = n - 1; i > 0; i--) {
+        j = rand() % (i + 1);
+        tmp = d[i]; d[i] = d[j]; d[j] = tmp;
+    }
+}
+
 /* Entrainement multi-epoques avec remelange a chaque epoque */
-void entrainer(Reseau *r, Echantillon *train, int n_train, FILE *f_res) {
+void entrainer(Reseau *r, Data *train, int n_train, FILE *f_res) {
     int epoque, k;
     double mse;
 
     for (epoque = 0; epoque < NB_EPOQUES; epoque++) {
-        melanger(train, n_train);
+        melanger_epoque(train, n_train);
 
         for (k = 0; k < n_train; k++) {
-            propagation_avant(r, train[k].x);
-            retropropagation(r, train[k].x, train[k].y, ETA);
+            propagation_avant(r, train[k].value);
+            retropropagation(r, train[k].value, train[k].result, ETA);
         }
 
         mse = calculer_mse(r, train, n_train);
