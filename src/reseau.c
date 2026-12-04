@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include <math.h>
-#include "reseau.h"
+#include "../include/reseau.h"
 
 /* Genere un nombre aleatoire entre min et max */
 double rand_double(double min, double max) {

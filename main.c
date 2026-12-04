@@ -3,9 +3,9 @@
    Les parties de Mathys et Tim sont indiquees en commentaire. */
 #include <stdio.h>
 #include <stdlib.h>
-#include "csv.h"
-#include "reseau.h"
-#include "apprentissage.h"
+#include "include/csv.h"
+#include "include/reseau.h"
+#include "include/apprentissage.h"
 
 int main(void) {
     Dataset dataset;

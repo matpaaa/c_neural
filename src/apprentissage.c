@@ -1,7 +1,7 @@
 /* Auteur : James - Role : propagation avant, retropropagation, MSE, entrainement */
 #include <stdio.h>
 #include <stdlib.h>
-#include "apprentissage.h"
+#include "../include/apprentissage.h"
 
 double calculer_mse(Reseau *r, Data *data, int n) {
     int k;
