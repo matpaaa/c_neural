@@ -171,3 +171,38 @@ int normalize_data(Data *data, int count, int train_count, Normalization *normal
 
     return 0;
 }
+
+int prepare_data(const char *path, Dataset *dataset)
+{
+    memset(dataset, 0, sizeof *dataset);
+
+    if (read_data_file(path, &dataset->data, &dataset->count) != 0) {
+        return -1;
+    }
+
+    dataset->train_count = dataset->count * TRAIN_PERCENT / 100;
+    dataset->test_count = dataset->count - dataset->train_count;
+
+    if (dataset->train_count == 0 || dataset->test_count == 0) {
+        fprintf(stderr, "Pas assez de mesures pour séparer apprentissage et test\n");
+        free_dataset(dataset);
+        return -1;
+    }
+
+    shuffle_data(dataset->data, dataset->count);
+    if (normalize_data(dataset->data, dataset->count, dataset->train_count, &dataset->normalization) != 0) {
+        free_dataset(dataset);
+        return -1;
+    }
+
+    dataset->train = dataset->data;
+    dataset->test = dataset->data + dataset->train_count;
+    
+    return 0;
+}
+
+void free_dataset(Dataset *dataset)
+{
+    free(dataset->data);
+    memset(dataset, 0, sizeof *dataset);
+}
