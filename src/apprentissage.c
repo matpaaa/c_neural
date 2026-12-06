@@ -114,7 +114,7 @@ static void melanger_epoque(Data *d, int n) {
 }
 
 /* Entrainement multi-epoques avec remelange a chaque epoque */
-void entrainer(Reseau *r, Data *train, int n_train, FILE *f_res) {
+void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE *f_res) {
     int epoque, k;
     double mse;
 
@@ -127,7 +127,8 @@ void entrainer(Reseau *r, Data *train, int n_train, FILE *f_res) {
         }
 
         mse = calculer_mse(r, train, n_train);
-        if (f_res) fprintf(f_res, "Epoque %d ; %f\n", epoque, mse);
+        double mse_test = calculer_mse(r, test, n_test);
+        ecrire_erreur_epoque(f_res, epoque, mse, mse_test);
         if (epoque % 200 == 0) printf("Epoque %d : MSE = %f\n", epoque, mse);
     }
 }
