@@ -1,6 +1,7 @@
 #ifndef RESEAU_H
 #define RESEAU_H
 
+
 #define N_IN 5
 #define N_H1 8
 #define N_H2 4

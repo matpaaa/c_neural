@@ -16,6 +16,6 @@ double calculer_mse(Reseau *r, Data *data, int n);
 /* Entrainement multi-epoques : melange le train a chaque epoque
    (shuffle_data de Mathys), ecrit la MSE de chaque epoque dans f_res
    (peut etre NULL) */
-void entrainer(Reseau *r, Data *train, int n_train, FILE *f_res);
+void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE *f_res);
 
 #endif
