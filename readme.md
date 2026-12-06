@@ -12,7 +12,7 @@ multicouche (MLP) entrainé par retropropagation.
 | James | Reseau et apprentissage : structure, initialisation, propagation avant, rétropropagation, entrainement |
 | Tim | Chef de projet : évaluation (RMSE, MAE, R2), fichiers de résultats, sauvegarde du modèle, prédiction au clavier, Makefile, documentation |
 
-Depot : <!-- À COMPLÉTER : lien Git -->
+Depot : https://github.com/matpaaa/c_neural
 
 ## Le problème
 
