@@ -1,7 +1,13 @@
 /* Auteur : James - Role : propagation avant, retropropagation, MSE, entrainement */
 #include <stdio.h>
-#include <stdlib.h>
+#include <stdlib.h> 
+#include <math.h>
+#include <ctype.h>
+#include <errno.h>
+#include <string.h>
 #include "../include/apprentissage.h"
+
+#define LONGUEUR_SAISIE 64
 
 double calculer_mse(Reseau *r, Data *data, int n) {
     int k;
@@ -152,6 +158,179 @@ void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE
         mse = calculer_mse(r, train, n_train);
         double mse_test = calculer_mse(r, test, n_test);
         ecrire_erreur_epoque(f_res, epoque, mse, mse_test);
-        if (epoque % 200 == 0) printf("Epoque %d : MSE = %f\n", epoque, mse);
+        if (epoque % 200 == 0) printf("Epoque %d : MSE train = %f, MSE test = %f\n", epoque, mse, mse_test);
     }
+}
+
+/* Normalise une valeur brute (meme formule que normalize_data dans csv.c).
+   colonne : 0..4 = entrees, NB_DATA_ENTRIES = Conso. */
+double normaliser_valeur(double valeur, int colonne, const Normalization *norm) {
+    double etendue = norm->max[colonne] - norm->min[colonne];
+    return etendue == 0 ? 0.0 : (valeur - norm->min[colonne]) / etendue;
+}
+
+/* Denormalise la sortie du reseau en kWh. */
+double denormaliser_conso(double valeur_norm, const Normalization *norm) {
+    return valeur_norm * (norm->max[NB_DATA_ENTRIES] - norm->min[NB_DATA_ENTRIES])
+           + norm->min[NB_DATA_ENTRIES];
+}
+
+/* Evaluation sur le jeu de test.
+   r : reseau entraine, test : tableau de n echantillons normalises,
+   norm : normalisation de l'apprentissage.
+   Retour : RMSE, MAE (kWh) et R2 = 1 - SS_res / SS_tot. */
+Metriques evaluer(Reseau *r, Data *test, int n, const Normalization *norm) {
+    Metriques m = {0.0, 0.0, 0.0};
+    double somme_carres = 0.0, somme_abs = 0.0, somme_reel = 0.0;
+    double ss_tot = 0.0, moyenne, reel, predit, ecart;
+    int k;
+
+    if (n <= 0) return m;
+
+    for (k = 0; k < n; k++) {
+        propagation_avant(r, test[k].value);
+        predit = denormaliser_conso(r->out[0], norm);
+        reel = denormaliser_conso(test[k].result, norm);
+        ecart = predit - reel;
+        somme_carres += ecart * ecart;
+        somme_abs += fabs(ecart);
+        somme_reel += reel;
+    }
+
+    /* Deuxieme passage : variance totale des valeurs reelles (pour R2) */
+    moyenne = somme_reel / n;
+    for (k = 0; k < n; k++) {
+        reel = denormaliser_conso(test[k].result, norm);
+        ss_tot += (reel - moyenne) * (reel - moyenne);
+    }
+
+    m.rmse = sqrt(somme_carres / n);
+    m.mae = somme_abs / n;
+    m.r2 = ss_tot > 0.0 ? 1.0 - somme_carres / ss_tot : 0.0;
+    return m;
+}
+
+/* Affiche RMSE, MAE et R2. */
+void afficher_metriques(const Metriques *m) {
+    printf("=== Evaluation sur le jeu de test ===\n");
+    printf("RMSE : %.2f kWh\n", m->rmse);
+    printf("MAE  : %.2f kWh\n", m->mae);
+    printf("R2   : %.4f\n", m->r2);
+}
+
+/* Ecrit reel;predit;ecart pour chaque ligne de test.
+   Retour : 0 si OK, -1 si erreur d'ouverture ou d'ecriture. */
+int ecrire_predictions(const char *chemin, Reseau *r, Data *test, int n,
+                       const Normalization *norm) {
+    FILE *f = fopen(chemin, "w");
+    double reel, predit;
+    int k;
+
+    if (f == NULL) {
+        perror(chemin);
+        return -1;
+    }
+
+    fprintf(f, "reel;predit;ecart\n");
+    for (k = 0; k < n; k++) {
+        propagation_avant(r, test[k].value);
+        predit = denormaliser_conso(r->out[0], norm);
+        reel = denormaliser_conso(test[k].result, norm);
+        fprintf(f, "%.2f;%.2f;%.2f\n", reel, predit, predit - reel);
+    }
+
+    if (ferror(f)) {
+        fprintf(stderr, "%s : erreur d'ecriture\n", chemin);
+        fclose(f);
+        return -1;
+    }
+    if (fclose(f) != 0) {
+        fprintf(stderr, "%s : erreur a la fermeture\n", chemin);
+        return -1;
+    }
+    return 0;
+}
+
+static const char *INVITES[NB_DATA_ENTRIES] = {
+    "Temperature interieure (degC)",
+    "Temperature exterieure (degC)",
+    "Humidite (%)",
+    "Luminosite (lux)",
+    "Presence (0 = vide, 1 = occupe)"
+};
+
+/* Lit une valeur reelle dans [min ; max] (si binaire : 0 ou 1 uniquement).
+   Redemande tant que la saisie est invalide.
+   Retourne 0 si OK, -1 en fin de fichier. */
+static int lire_valeur(const char *invite, double min, double max,
+                       int binaire, double *valeur) {
+    char saisie[LONGUEUR_SAISIE];
+    char *fin, *p;
+    size_t longueur;
+    int trop_long, c;
+    double v;
+
+    for (;;) {
+        printf("%s [%g ; %g] : ", invite, min, max);
+        if (fgets(saisie, sizeof saisie, stdin) == NULL) return -1;
+
+        longueur = strlen(saisie);
+        trop_long = (longueur == sizeof saisie - 1 && saisie[longueur - 1] != '\n');
+        if (trop_long) {
+            while ((c = getchar()) != EOF && c != '\n') { }
+        }
+
+        for (p = saisie; *p != '\0'; p++) {
+            if (*p == ',') *p = '.';   /* accepte la virgule decimale */
+        }
+
+        errno = 0;
+        v = strtod(saisie, &fin);
+        if (!trop_long && fin != saisie) {
+            while (isspace((unsigned char)*fin)) fin++;
+            if (*fin == '\0' && errno != ERANGE && isfinite(v) &&
+                v >= min && v <= max && (!binaire || v == 0 || v == 1)) {
+                *valeur = v;
+                return 0;
+            }
+        }
+        printf("Valeur invalide, recommencez.\n");
+    }
+}
+
+/* Prediction en kWh pour 5 valeurs brutes. */
+double predire_conso(Reseau *r, const double brut[NB_DATA_ENTRIES],
+                     const Normalization *norm) {
+    double x[NB_DATA_ENTRIES];
+    int i;
+
+    for (i = 0; i < NB_DATA_ENTRIES; i++) {
+        x[i] = normaliser_valeur(brut[i], i, norm);
+    }
+    propagation_avant(r, x);
+    return denormaliser_conso(r->out[0], norm);
+}
+
+/* Dialogue de prediction au clavier. */
+int predire_clavier(Reseau *r, const Normalization *norm) {
+    static const double minimum[] = CSV_MIN_VALUES;
+    static const double maximum[] = CSV_MAX_VALUES;
+    char reponse[LONGUEUR_SAISIE];
+    double brut[NB_DATA_ENTRIES];
+    int i;
+
+    do {
+        printf("\n=== Prediction de la consommation ===\n");
+        for (i = 0; i < NB_DATA_ENTRIES; i++) {
+            if (lire_valeur(INVITES[i], minimum[i], maximum[i],
+                            i == CSV_PRESENCE_COLUMN, &brut[i]) != 0) {
+                return -1;
+            }
+        }
+        printf("Consommation predite : %.1f kWh\n", predire_conso(r, brut, norm));
+        printf("Autre prediction ? (o/n) : ");
+        if (fgets(reponse, sizeof reponse, stdin) == NULL) break;
+    } while (reponse[0] == 'o' || reponse[0] == 'O');
+
+    return 0;
 }
