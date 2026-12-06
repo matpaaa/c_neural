@@ -1,7 +1,9 @@
 #ifndef RESEAU_H
 #define RESEAU_H
 
+#include "csv.h"
 
+#define CHEMIN_POIDS "resultats/poids_finaux.txt"
 #define N_IN 5
 #define N_H1 8
 #define N_H2 4
@@ -30,7 +32,28 @@ typedef struct {
 } Reseau;
 
 void initialiser_reseau(Reseau *r, Activation act);
+
 double activer(Activation act, double x);
+
 double derivee(Activation act, double a); /* a = valeur deja activee */
+
+/* Hyperparametres a conserver avec le modele */
+typedef struct Hyperparametres {
+    double eta;
+    int epoques;
+    int graine;
+} Hyperparametres;
+
+/* Ecrit dans un fichier texte lisible : architecture, activation,
+   hyperparametres, min/max de normalisation, puis une matrice par bloc
+   (W1, b1, W2, b2, W3, b3). Les reels sont ecrits avec 17 chiffres
+   significatifs pour pouvoir recharger le modele sans perte.
+   Retourne 0 si OK, -1 sinon. */
+int sauvegarder_modele(const char *chemin, const Reseau *r, const Normalization *norm, const Hyperparametres *hp);
+
+/* BONUS : recharge un modele ecrit par sauvegarder_modele.
+   Verifie l'architecture et le format. Retourne 0 si OK, -1 sinon. */
+int charger_modele(const char *chemin, Reseau *r, Normalization *norm, Hyperparametres *hp);
+
 
 #endif
