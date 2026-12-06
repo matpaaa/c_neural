@@ -7,6 +7,8 @@
 #include "../include/reseau.h"
 #include "../include/apprentissage.h"
 
+#define GRAINE 7   /* avec ReLU, le resultat depend de la graine */
+
 int main(void)
 {
     Dataset dataset;
@@ -20,24 +22,37 @@ int main(void)
     printf("%d mesures valides chargees : %d apprentissage, %d test\n",
            dataset.count, dataset.train_count, dataset.test_count);
 
-    /* --- JAMES : creation du reseau et entrainement ---
-       Graine 7 : avec ReLU, le resultat depend de la graine */
-    srand(7);
+    /* --- JAMES : creation du reseau et entrainement --- */
+    srand(GRAINE);
     initialiser_reseau(&r, ACT_RELU);
 
-    FILE *f_res = ouvrir_fichier_erreurs("resultats/erreurs_epoques.csv");
-if (f_res == NULL) {
-    fprintf(stderr, "Attention : historique des erreurs non enregistre\n");
+    FILE *f_res = ouvrir_fichier_erreurs(CHEMIN_ERREURS);
+    if (f_res == NULL) {
+        fprintf(stderr, "Attention : historique des erreurs non enregistre\n");
     }
-    
-    entrainer(&r, dataset.train, dataset.train_count, dataset.test, dataset.test_count, f_res);
+    entrainer(&r, dataset.train, dataset.train_count,
+              dataset.test, dataset.test_count, f_res);
     if (f_res != NULL) {
         fclose(f_res);
     }
 
     /* --- TIM : evaluation sur dataset.test (RMSE, MAE, R2),
-           sauvegarde des poids finaux, prediction au clavier --- */
-    /* (a ajouter apres la fusion de mes fonctions) */
+           fichiers de resultats, sauvegarde du modele, prediction au clavier --- */
+    Metriques m = evaluer(&r, dataset.test, dataset.test_count,
+                          &dataset.normalization);
+    afficher_metriques(&m);
+
+    if (ecrire_predictions(CHEMIN_PREDICTIONS, &r, dataset.test,
+                           dataset.test_count, &dataset.normalization) != 0) {
+        fprintf(stderr, "Echec de l'ecriture des predictions\n");
+    }
+
+    Hyperparametres hp = { ETA, NB_EPOQUES, GRAINE };
+    if (sauvegarder_modele(CHEMIN_POIDS, &r, &dataset.normalization, &hp) != 0) {
+        fprintf(stderr, "Echec de la sauvegarde du modele\n");
+    }
+
+    predire_clavier(&r, &dataset.normalization);
 
     free_dataset(&dataset);
     return EXIT_SUCCESS;
