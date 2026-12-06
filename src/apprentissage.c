@@ -113,6 +113,29 @@ static void melanger_epoque(Data *d, int n) {
     }
 }
 
+/* Auteur : Tim
+   Ouvre le fichier d'historique des erreurs et ecrit l'en-tete.
+   chemin : fichier a creer, par exemple "resultats/erreurs_epoques.csv".
+   Retour : le fichier ouvert (a fermer avec fclose), ou NULL en cas d'erreur. */
+FILE *ouvrir_fichier_erreurs(const char *chemin) {
+    FILE *f = fopen(chemin, "w");
+    if (f == NULL) {
+        perror(chemin);
+        return NULL;
+    }
+    fprintf(f, "epoque;mse_train;mse_test\n");
+    return f;
+}
+
+/* Auteur : Tim
+   Ecrit une ligne epoque;mse_train;mse_test (valeurs normalisees).
+   Ne fait rien si f vaut NULL. */
+void ecrire_erreur_epoque(FILE *f, int epoque, double mse_train, double mse_test) {
+    if (f != NULL) {
+        fprintf(f, "%d;%.8f;%.8f\n", epoque, mse_train, mse_test);
+    }
+}
+
 /* Entrainement multi-epoques avec remelange a chaque epoque */
 void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE *f_res) {
     int epoque, k;
