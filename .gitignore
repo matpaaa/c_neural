@@ -10,5 +10,4 @@ build/
 
 # Sorties generees par le programme (le dossier reste suivi via .gitkeep)
 resultats/*
-!resultats/.gitkeep
 /resultats.txt
