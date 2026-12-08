@@ -95,49 +95,47 @@ Le programme :
 
 ### Exemple de sortie
 
+#### Résultat sous windows : 
 ```
-Résultat sous windows : 
+PS C:\ESGI\Projet_C_Neural\c_neural> ./energie 7
 520 mesures valides chargees : 416 apprentissage, 104 test
-Epoque 0 : MSE train = 0.019056, MSE test = 0.015763
-Epoque 200 : MSE train = 0.002707, MSE test = 0.001745
+Epoque 0 : MSE train = 0.010554, MSE test = 0.010500
+Epoque 200 : MSE train = 0.000641, MSE test = 0.000515
 ...
-Epoque 1800 : MSE train = 0.000909, MSE test = 0.000568
+Epoque 1800 : MSE train = 0.000393, MSE test = 0.000407
+=== Evaluation sur le jeu de test ===
+RMSE : 10.37 kWh
+MAE  : 7.47 kWh
+R2   : 0.9865
+=== Prediction de la consommation ===
+Temperature interieure (degC) [18 ; 26] : 23
+Temperature exterieure (degC) [-5 ; 40] : 32
+Humidite (%) [20 ; 90] : 54
+Luminosite (lux) [0 ; 1000] : 243
+Presence (0 = vide, 1 = occupe) [0 ; 1] : 1
+Consommation predite : 331.4 kWh
+Autre prediction ? (o/n) : n
+```
+
+#### Résultat sous Linux
+```
+timeo@PCTimeo:/mnt/c/ESGI/Projet_C_Neural/c_neural$ ./energie 7
+520 mesures valides chargees : 416 apprentissage, 104 test
+Epoque 0 : MSE train = 0.008754, MSE test = 0.009274
+Epoque 200 : MSE train = 0.000572, MSE test = 0.000706
+...
+Epoque 1800 : MSE train = 0.000387, MSE test = 0.000574
 === Evaluation sur le jeu de test ===
 RMSE : 12.25 kWh
-MAE  : 8.55 kWh
-R2   : 0.9812
-
+MAE  : 9.01 kWh
+R2   : 0.9830
 === Prediction de la consommation ===
-Temperature interieure (degC) [18 ; 26] : 22
-Temperature exterieure (degC) [-5 ; 40] : 14
-Humidite (%) [20 ; 90] : 50
-Luminosite (lux) [0 ; 1000] : 600
+Temperature interieure (degC) [18 ; 26] : 24
+Temperature exterieure (degC) [-5 ; 40] : 16
+Humidite (%) [20 ; 90] : 43
+Luminosite (lux) [0 ; 1000] : 478
 Presence (0 = vide, 1 = occupe) [0 ; 1] : 1
-Consommation predite : 246.4 kWh
-```
-```
-Résultat sous Linux
-timeo@PCTimeo:/mnt/c/ESGI/Projet_C_Neural/c_neural$ ./energie
-520 mesures valides chargees : 416 apprentissage, 104 test
-Epoque 0 : MSE train = 0.019331, MSE test = 0.018873
-Epoque 200 : MSE train = 0.001512, MSE test = 0.002560
-...
-Epoque 1800 : MSE train = 0.000652, MSE test = 0.001028
-=== Evaluation sur le jeu de test ===
-RMSE : 16.19 kWh
-MAE  : 11.58 kWh
-R2   : 0.9704
-
-=== Prediction de la consommation ===
-Temperature interieure (degC) [18 ; 26] : 15
-Valeur invalide, recommencez.
-Temperature interieure (degC) [18 ; 26] : 18
-Temperature exterieure (degC) [-5 ; 40] : -5
-Humidite (%) [20 ; 90] : 20
-Luminosite (lux) [0 ; 1000] : 0
-Presence (0 = vide, 1 = occupe) [0 ; 1] : 0
-Consommation predite : 239.9 kWh
-Autre prediction ? (o/n) : n
+Consommation predite : 219.7 kWh
 ```
 
 Resultat : RMSE < 15 kWh (objectif du sujet), contre environ 41 kWh pour la
@@ -158,45 +156,29 @@ Résultat : aucune fuite (`All heap blocks were freed -- no leaks are possible`,
 
 ```
 Valgrind : timeo@PCTimeo:/mnt/c/ESGI/Projet_C_Neural/c_neural$ printf '22\n14\n50\n600\n1\nn\n' | valgrind --leak-check=full ./energie
-==2388== Memcheck, a memory error detector
-==2388== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
-==2388== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
-==2388== Command: ./energie
-==2388==
+==13565== Memcheck, a memory error detector
+==13565== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==13565== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==13565== Command: ./energie
+==13565==
 520 mesures valides chargees : 416 apprentissage, 104 test
-Epoque 0 : MSE train = 0.019331, MSE test = 0.018873
-Epoque 200 : MSE train = 0.001512, MSE test = 0.002560
+Epoque 0 : MSE train = 0.008754, MSE test = 0.009274
+Epoque 200 : MSE train = 0.000572, MSE test = 0.000706
 ...
-Epoque 1800 : MSE train = 0.000652, MSE test = 0.001028
+Epoque 1800 : MSE train = 0.000387, MSE test = 0.000574
 === Evaluation sur le jeu de test ===
-RMSE : 16.19 kWh
-MAE  : 11.58 kWh
-R2   : 0.9704
-
+RMSE : 12.25 kWh
+MAE  : 9.01 kWh
+R2   : 0.9830
 === Prediction de la consommation ===
-Temperature interieure (degC) [18 ; 26] : Temperature exterieure (degC) [-5 ; 40] : Humidite (%) [20 ; 90] : Luminosite (lux) [0 ; 1000] : Presence (0 = vide, 1 = occupe) [0 ; 1] : Consommation predite : 241.9 kWh
-Autre prediction ? (o/n) : ==2388==
-==2388== HEAP SUMMARY:
-==2388==     in use at exit: 0 bytes in 0 blocks
-==2388==   total heap usage: 15 allocs, 15 frees, 118,624 bytes allocated
-==2388==
-==2388== All heap blocks were freed -- no leaks are possible
-==2388==
-==2388== For lists of detected and suppressed errors, rerun with: -s
-==2388== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+Temperature interieure (degC) [18 ; 26] : Temperature exterieure (degC) [-5 ; 40] : Humidite (%) [20 ; 90] : Luminosite (lux) [0 ; 1000] : Presence (0 = vide, 1 = occupe) [0 ; 1] : Consommation predite : 243.4 kWh
+Autre prediction ? (o/n) : ==13565==
+==13565== HEAP SUMMARY:
+==13565==     in use at exit: 0 bytes in 0 blocks
+==13565==   total heap usage: 15 allocs, 15 frees, 118,624 bytes allocated
+==13565==
+==13565== All heap blocks were freed -- no leaks are possible
+==13565==
+==13565== For lists of detected and suppressed errors, rerun with: -s
+==13565== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
 ```
-
-## Limites
-
-- Données simulées : les performances réelles dépendraient de données terrain.
-- Variables absentes (jour, heure, saison...) qui influencent la consommation.
-- Le generateur `rand()` n'est pas identique entre systemes : les chiffres peuvent varier légèrement d'une plate-forme à l'autre.
-
-
-
-
-
-
-
-
-
