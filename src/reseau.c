@@ -16,25 +16,25 @@ void initialiser_reseau(Reseau *r, Activation act) {
     r->act = act;
 
     /* Poids et biais : Entree (5) -> Cachee 1 (8) */
-    limite = sqrt(6.0 / N_IN);
+    limite = FACTEUR_INIT * sqrt(6.0 / N_IN);
     for (i = 0; i < N_IN; i++) {
         for (j = 0; j < N_H1; j++) {
             r->W1[i][j] = rand_double(-limite, limite);
         }
     }
-    for (j = 0; j < N_H1; j++) r->b1[j] = 0.1;
+    for (j = 0; j < N_H1; j++) r->b1[j] = BIAIS_CACHE;
 
     /* Poids et biais : Cachee 1 (8) -> Cachee 2 (4) */
-    limite = sqrt(6.0 / N_H1);
+    limite = FACTEUR_INIT * sqrt(6.0 / N_H1);
     for (i = 0; i < N_H1; i++) {
         for (j = 0; j < N_H2; j++) {
             r->W2[i][j] = rand_double(-limite, limite);
         }
     }
-    for (j = 0; j < N_H2; j++) r->b2[j] = 0.1;
+    for (j = 0; j < N_H2; j++) r->b2[j] = BIAIS_CACHE;
 
     /* Poids et biais : Cachee 2 (4) -> Sortie (1) */
-    limite = sqrt(6.0 / N_H2);
+    limite = FACTEUR_INIT * sqrt(6.0 / N_H2);
     for (i = 0; i < N_H2; i++) {
         for (j = 0; j < N_OUT; j++) {
             r->W3[i][j] = rand_double(-limite, limite);

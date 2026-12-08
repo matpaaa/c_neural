@@ -8,6 +8,8 @@
 #define N_H1 8
 #define N_H2 4
 #define N_OUT 1
+#define FACTEUR_INIT 0.5
+#define BIAIS_CACHE 0.5
 
 /* Fonction d'activation des couches cachees */
 typedef enum { ACT_RELU, ACT_SIGMOIDE } Activation;

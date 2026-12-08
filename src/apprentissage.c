@@ -145,14 +145,15 @@ void ecrire_erreur_epoque(FILE *f, int epoque, double mse_train, double mse_test
 /* Entrainement multi-epoques avec remelange a chaque epoque */
 void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE *f_res) {
     int epoque, k;
-    double mse;
+    double mse, eta;
 
     for (epoque = 0; epoque < NB_EPOQUES; epoque++) {
+        eta = ETA * (1.0 - DECROISSANCE * (double)epoque / NB_EPOQUES);
         melanger_epoque(train, n_train);
 
         for (k = 0; k < n_train; k++) {
             propagation_avant(r, train[k].value);
-            retropropagation(r, train[k].value, train[k].result, ETA);
+            retropropagation(r, train[k].value, train[k].result, eta);
         }
 
         mse = calculer_mse(r, train, n_train);

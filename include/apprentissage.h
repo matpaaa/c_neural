@@ -7,7 +7,8 @@
 
 /* Hyperparametres */
 #define NB_EPOQUES 2000
-#define ETA 0.01
+#define ETA 0.1
+#define DECROISSANCE 0.95
 #define CHEMIN_ERREURS     "resultats/erreurs_epoques.csv"
 #define CHEMIN_PREDICTIONS "resultats/predictions_test.csv"
 
