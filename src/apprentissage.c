@@ -1,4 +1,12 @@
-/* Auteur : James - Role : propagation avant, retropropagation, MSE, entrainement */
+/* apprentissage.c - Entrainement, evaluation et prediction du reseau
+
+ James : calculer_mse, propagation_avant, retropropagation, melanger_epoque,
+         entrainer
+ Tim   : ouvrir_fichier_erreurs, ecrire_erreur_epoque, normaliser_valeur,
+         denormaliser_conso, evaluer, afficher_metriques, ecrire_predictions,
+         saisie clavier (lire_valeur), predire_conso, predire_clavier
+*/
+
 #include <stdio.h>
 #include <stdlib.h> 
 #include <math.h>
@@ -7,8 +15,9 @@
 #include <string.h>
 #include "../include/apprentissage.h"
 
-#define LONGUEUR_SAISIE 64
+#define LONGUEUR_SAISIE 64  /* taille du tampon de saisie clavier */
 
+/* MSE en valeurs normalisees : moyenne de (sortie - cible)^2 */
 double calculer_mse(Reseau *r, Data *data, int n) {
     int k;
     double somme = 0.0, erreur;
@@ -60,7 +69,8 @@ void retropropagation(Reseau *r, double *entrees, double cible, double eta) {
     double d2[N_H2];
     double d1[N_H1];
 
-    /* 1. Erreur sur la couche de sortie (activation lineaire) */
+    /* 1. Erreur sur la couche de sortie (activation lineaire)
+    derivee de la MSE : (sortie - cible), le facteur 2 est absorbe par eta */
     for (j = 0; j < N_OUT; j++) {
         d3[j] = r->out[j] - cible;
     }
@@ -119,10 +129,6 @@ static void melanger_epoque(Data *d, int n) {
     }
 }
 
-/* Auteur : Tim
-   Ouvre le fichier d'historique des erreurs et ecrit l'en-tete.
-   chemin : fichier a creer, par exemple "resultats/erreurs_epoques.csv".
-   Retour : le fichier ouvert (a fermer avec fclose), ou NULL en cas d'erreur. */
 FILE *ouvrir_fichier_erreurs(const char *chemin) {
     FILE *f = fopen(chemin, "w");
     if (f == NULL) {
@@ -133,9 +139,6 @@ FILE *ouvrir_fichier_erreurs(const char *chemin) {
     return f;
 }
 
-/* Auteur : Tim
-   Ecrit une ligne epoque;mse_train;mse_test (valeurs normalisees).
-   Ne fait rien si f vaut NULL. */
 void ecrire_erreur_epoque(FILE *f, int epoque, double mse_train, double mse_test) {
     if (f != NULL) {
         fprintf(f, "%d;%.8f;%.8f\n", epoque, mse_train, mse_test);
@@ -148,6 +151,7 @@ void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE
     double mse, eta;
 
     for (epoque = 0; epoque < NB_EPOQUES; epoque++) {
+        /* pas decroissant : ETA a l'epoque 0, 5 % de ETA a la derniere */
         eta = ETA * (1.0 - DECROISSANCE * (double)epoque / NB_EPOQUES);
         melanger_epoque(train, n_train);
 
@@ -157,7 +161,7 @@ void entrainer(Reseau *r, Data *train, int n_train, Data *test, int n_test, FILE
         }
 
         mse = calculer_mse(r, train, n_train);
-        double mse_test = calculer_mse(r, test, n_test);
+        double mse_test = calculer_mse(r, test, n_test);    /* suivi uniquement, sans mise a jour des poids */
         ecrire_erreur_epoque(f_res, epoque, mse, mse_test);
         if (epoque % 200 == 0) printf("Epoque %d : MSE train = %f, MSE test = %f\n", epoque, mse, mse_test);
     }
@@ -172,8 +176,7 @@ double normaliser_valeur(double valeur, int colonne, const Normalization *norm) 
 
 /* Denormalise la sortie du reseau en kWh. */
 double denormaliser_conso(double valeur_norm, const Normalization *norm) {
-    return valeur_norm * (norm->max[NB_DATA_ENTRIES] - norm->min[NB_DATA_ENTRIES])
-           + norm->min[NB_DATA_ENTRIES];
+    return valeur_norm * (norm->max[NB_DATA_ENTRIES] - norm->min[NB_DATA_ENTRIES]) + norm->min[NB_DATA_ENTRIES];
 }
 
 /* Evaluation sur le jeu de test.
@@ -211,7 +214,6 @@ Metriques evaluer(Reseau *r, Data *test, int n, const Normalization *norm) {
     return m;
 }
 
-/* Affiche RMSE, MAE et R2. */
 void afficher_metriques(const Metriques *m) {
     printf("=== Evaluation sur le jeu de test ===\n");
     printf("RMSE : %.2f kWh\n", m->rmse);
@@ -278,6 +280,7 @@ static int lire_valeur(const char *invite, double min, double max,
         longueur = strlen(saisie);
         trop_long = (longueur == sizeof saisie - 1 && saisie[longueur - 1] != '\n');
         if (trop_long) {
+            /* vide le reste de la ligne pour ne pas polluer la saisie suivante */
             while ((c = getchar()) != EOF && c != '\n') { }
         }
 
@@ -300,8 +303,7 @@ static int lire_valeur(const char *invite, double min, double max,
 }
 
 /* Prediction en kWh pour 5 valeurs brutes. */
-double predire_conso(Reseau *r, const double brut[NB_DATA_ENTRIES],
-                     const Normalization *norm) {
+double predire_conso(Reseau *r, const double brut[NB_DATA_ENTRIES], const Normalization *norm) {
     double x[NB_DATA_ENTRIES];
     int i;
 

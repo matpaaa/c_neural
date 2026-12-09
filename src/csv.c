@@ -1,3 +1,9 @@
+/* csv.c - Lecture, melange, separation et normalisation des donnees
+ 
+ Mathys : tout le fichier (lecture et validation du CSV, tableau dynamique,
+          melange, normalisation min/max, preparation du Dataset)
+ */
+
 #include "../include/csv.h"
 
 #include <ctype.h>
@@ -8,6 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Lit une ligne entiere. Retourne 1 si lue, 0 si fin de fichier,
+   -1 si invalide (trop longue ou caractere nul) : elle est quand meme
+   consommee jusqu'au '\n' pour rester alignee sur la ligne suivante. */
 static int read_line(FILE *file, char line[CSV_LINE_CAPACITY])
 {
     int length = 0;
@@ -29,6 +38,9 @@ static int read_line(FILE *file, char line[CSV_LINE_CAPACITY])
     return character != EOF || length != 0;
 }
 
+/* Analyse une ligne "a,b,c,d,e,conso". Retourne 1 si les 6 champs sont
+   des nombres dans leurs plages et si Presence vaut 0 ou 1, sinon 0.
+   sample n'est modifie que si la ligne est valide. */
 static int parse_sample(const char *line, Data *sample)
 {
     static const double minimum[] = CSV_MIN_VALUES;
@@ -48,9 +60,9 @@ static int parse_sample(const char *line, Data *sample)
             end++;
         }
 
+        /* virgule apres chaque champ, fin de ligne apres le dernier */
         char separator = field == NB_DATA_ENTRIES ? '\0' : ',';
-        if (*end != separator ||
-            (field == CSV_PRESENCE_COLUMN && number != 0 && number != 1)) {
+        if (*end != separator || (field == CSV_PRESENCE_COLUMN && number != 0 && number != 1)) {
             return 0;
         }
 
@@ -63,6 +75,9 @@ static int parse_sample(const char *line, Data *sample)
     return 1;
 }
 
+/* Lit le CSV dans un tableau alloue (a liberer par l'appelant).
+   Les lignes invalides sont signalees sur stderr puis ignorees.
+   Retourne 0 si OK, -1 en cas d'erreur. */
 int read_data_file(const char *path, Data **data, int *count)
 {
     *data = NULL;
@@ -81,7 +96,7 @@ int read_data_file(const char *path, Data **data, int *count)
     int line_number = 1;
     int status;
 
-    read_line(file, line);
+    read_line(file, line);  /* saute la ligne d'en-tete */
     while ((status = read_line(file, line)) != 0) {
         Data sample;
         line_number++;
@@ -91,6 +106,7 @@ int read_data_file(const char *path, Data **data, int *count)
             continue;
         }
 
+        /* tableau plein : on double sa capacite */
         if (used == capacity) {
             if (capacity > INT_MAX / 2) {
                 fprintf(stderr, "%s : trop de mesures\n", path);
@@ -127,6 +143,8 @@ failure:
     return -1;
 }
 
+/* Melange Fisher-Yates avec une graine fixe : la separation train/test
+   est la meme a chaque execution (sur une meme plateforme). */
 void shuffle_data(Data *data, int count)
 {
     srand(CSV_SHUFFLE_SEED);
@@ -138,6 +156,9 @@ void shuffle_data(Data *data, int count)
     }
 }
 
+/* Normalisation min/max dans [0, 1]. Les min/max sont calcules sur les
+   train_count premieres lignes seulement, puis appliques a toutes les lignes.
+   Colonne NB_DATA_ENTRIES = Conso (result). */
 int normalize_data(Data *data, int count, int train_count, Normalization *normalization)
 {
     if (train_count == 0 || train_count > count) {
@@ -172,6 +193,8 @@ int normalize_data(Data *data, int count, int train_count, Normalization *normal
     return 0;
 }
 
+/* Charge le CSV, melange, normalise puis separe : train = debut du tableau
+   (TRAIN_PERCENT %), test = la suite. train et test pointent dans data. */
 int prepare_data(const char *path, Dataset *dataset)
 {
     memset(dataset, 0, sizeof *dataset);
@@ -201,6 +224,7 @@ int prepare_data(const char *path, Dataset *dataset)
     return 0;
 }
 
+/* Libere data seul : train et test pointent dedans, ils ne se liberent pas */
 void free_dataset(Dataset *dataset)
 {
     free(dataset->data);

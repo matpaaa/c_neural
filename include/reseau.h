@@ -1,13 +1,27 @@
+/* reseau.h - Structure du reseau 5-8-4-1, activations, sauvegarde du modele
+ 
+ James : structure Reseau, initialisation des poids, fonctions d'activation
+         (Reseau, initialiser_reseau, activer, derivee)
+ Tim   : sauvegarde et rechargement du modele
+         (CHEMIN_POIDS, Hyperparametres, sauvegarder_modele, charger_modele)
+ */
+
 #ifndef RESEAU_H
 #define RESEAU_H
 
 #include "csv.h"
 
 #define CHEMIN_POIDS "resultats/poids_finaux.txt"
+
+/* Taille des couches : entree, cachee 1, cachee 2, sortie */
 #define N_IN 5
 #define N_H1 8
 #define N_H2 4
 #define N_OUT 1
+
+/* Reglages d'initialisation, utilises par initialiser_reseau :
+   FACTEUR_INIT reduit l'amplitude des poids de depart (He x 0.5),
+   BIAIS_CACHE est le biais de depart des couches cachees. */
 #define FACTEUR_INIT 0.5
 #define BIAIS_CACHE 0.5
 

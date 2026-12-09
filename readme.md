@@ -23,7 +23,7 @@ linéaire se trompe d'environ 41 kWh, ce qui motive l'usage d'un reseau de neuro
 
 ## Architecture
 
-Reseau **5 -> 8 -> 4 -> 1** (89 parametres : poids et biais).
+Reseau **5 -> 8 -> 4 -> 1** (89 paramètres : poids et biais).
 
 - Couches cachées : activation ReLU (sigmoide disponible via l'enum `Activation`).
 - Sortie : linéaire (regression).
@@ -60,7 +60,7 @@ Fichier `data/energie_batiment.csv` : 520 mesures, 6 colonnes
 
 ## Compilation
 
-Prerequis : `gcc` et `make` (Linux, WSL ou macOS).
+Prérequis : `gcc` et `make` (Linux, WSL ou macOS).
 
 ```bash
 make          # compile avec -Wall -Wextra -std=c99 (-lm), sans avertissement
@@ -78,7 +78,7 @@ Lancer le programme **depuis la racine du projet** (les chemins `data/` et
 
 Le programme :
 
-1. charge et prepare les données ;
+1. charge et prépare les données ;
 2. entraine le reseau (affichage de la MSE toutes les 200 epoques) ;
 3. évalue le modèle sur le jeu de test (RMSE, MAE, R2 en kWh) ;
 4. écrit les fichiers de résultats ;

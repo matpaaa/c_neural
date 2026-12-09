@@ -1,3 +1,9 @@
+/* reseau.c - Initialisation, activations, sauvegarde et rechargement du modele
+ 
+ James : initialiser_reseau, rand_double, activer, derivee
+ Tim   : sauvegarder_modele, charger_modele et leurs fonctions internes
+         (nom_activation, ecrire_matrice, lire_matrice)
+ */
 #include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
@@ -9,6 +15,8 @@ static double rand_double(double min, double max) {
     return min + ((double)rand() / RAND_MAX) * (max - min);
 }
 
+/* Poids tires uniformement dans [-limite, limite], avec
+   limite = FACTEUR_INIT * sqrt(6 / nb_entrees_de_la_couche) (init. He reduite) */
 void initialiser_reseau(Reseau *r, Activation act) {
     int i, j;
     double limite;
@@ -55,11 +63,12 @@ double derivee(Activation act, double a) {
     return a > 0 ? 1.0 : 0.0;
 }
 
+/* Ecrit une matrice (ou un vecteur vu comme 1 x n) : "nom lignes colonnes"
+   puis une ligne par rang. v pointe sur le premier element. */
 static const char *NOMS_COLONNES[NB_DATA_ENTRIES + 1] = {
     "TempInt", "TempExt", "Humid", "Luminosite", "Presence", "Conso"
 };
 
-/* Nom de l'activation tel qu'ecrit dans le fichier. */
 static const char *nom_activation(Activation act) {
     return act == ACT_SIGMOIDE ? "SIGMOIDE" : "RELU";
 }
@@ -113,6 +122,7 @@ int sauvegarder_modele(const char *chemin, const Reseau *r, const Normalization 
         fprintf(f, "%s %.17g %.17g\n", NOMS_COLONNES[i], norm->min[i], norm->max[i]);
     }
 
+    /* les matrices C sont contigues en memoire : on les passe comme tableaux plats */
     ecrire_matrice(f, "W1", &r->W1[0][0], N_IN, N_H1);
     ecrire_matrice(f, "b1", r->b1, 1, N_H1);
     ecrire_matrice(f, "W2", &r->W2[0][0], N_H1, N_H2);
@@ -143,11 +153,10 @@ int charger_modele(const char *chemin, Reseau *r, Normalization *norm, Hyperpara
         return -1;
     }
 
-    memset(r, 0, sizeof *r);
+    memset(r, 0, sizeof *r);    /* met aussi a zero les activations h1, h2, out */
 
-    if (fscanf(f, "%31s %d %d %d %d", mot, &a, &b, &c, &d) != 5 ||
-        strcmp(mot, "reseau") != 0 ||
-        a != N_IN || b != N_H1 || c != N_H2 || d != N_OUT) {
+    /* l'ordre de lecture suit exactement celui de sauvegarder_modele */
+    if (fscanf(f, "%31s %d %d %d %d", mot, &a, &b, &c, &d) != 5 || strcmp(mot, "reseau") != 0 || a != N_IN || b != N_H1 || c != N_H2 || d != N_OUT) {
         goto erreur;
     }
 

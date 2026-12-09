@@ -1,6 +1,16 @@
 /* main.c - projet c_neural
    Mathys : donnees, James : reseau et entrainement, Tim : evaluation,
-   sauvegarde, prediction. */
+   sauvegarde, prediction.
+
+   Mathys : preparation des donnees (prepare_data)
+   James  : creation du reseau et entrainement (initialiser_reseau, entrainer)
+   Tim    : arguments (graine, --predire), evaluation, fichiers de resultats,
+            sauvegarde du modele, prediction au clavier
+
+   Usage : ./energie            entraine avec la graine par defaut (la 7)
+           ./energie <graine>   entraine avec une autre graine
+           ./energie --predire  recharge le modele sauvegarde, sans reentrainer 
+*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +21,7 @@
 
 #define GRAINE 7   /* avec ReLU, le resultat depend de la graine */
 
+/* Convertit le texte en entier entre 0 et 1000000. Retourne 0 si OK, -1 sinon. */
 static int lire_graine(const char *texte, int *graine)
 {
     char *fin;
@@ -58,9 +69,13 @@ int main(int argc, char **argv)
     if (prepare_data(DATA_PATH, &dataset) != 0) {
         return EXIT_FAILURE;
     }
+
     printf("%d mesures valides chargees : %d apprentissage, %d test\n", dataset.count, dataset.train_count, dataset.test_count);
 
-    /* --- JAMES : creation du reseau et entrainement --- */
+    /* --- JAMES : creation du reseau et entrainement
+    srand apres prepare_data : shuffle_data fixe sa propre graine (42),
+    donc la graine choisie ne change que les poids de depart et l'ordre
+    des exemples a chaque epoque, pas la separation train/test --- */
     srand((unsigned int)graine);
     initialiser_reseau(&r, ACT_RELU);
 
@@ -84,8 +99,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "Echec de l'ecriture des predictions\n");
     }
 
+    /* eta = pas de depart (il decroit pendant l'entrainement) */
     Hyperparametres hp = { ETA, NB_EPOQUES, graine };
-    
+
     if (sauvegarder_modele(CHEMIN_POIDS, &r, &dataset.normalization, &hp) != 0) {
         fprintf(stderr, "Echec de la sauvegarde du modele\n");
     }
