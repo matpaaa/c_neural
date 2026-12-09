@@ -1,36 +1,38 @@
-# Prediction de la consommation energetique d'un batiment (reseau de neurones en C)
+# Prédiction de la consommation énergétique d'un bâtiment (réseau de neurones en C)
 
 Projet de Langage C - Bachelor Informatique B2 (ESGI) - Groupe : Mathys, James, Timéo.
 
-Programme en C, **sans bibliotheque d'IA**, qui apprend à prédire la consommation
-d'énergie (en kWh) d'un batiment à partir de 5 capteurs, grâce à un perceptron
-multicouche (MLP) entrainé par retropropagation.
+Programme en C, **sans bibliothèque d'IA**, qui apprend à prédire la consommation
+d'énergie (en kWh) d'un bâtiment à partir de 5 capteurs, grâce à un perceptron
+multicouche (MLP) entraîné par rétropropagation.
 
-| Membre | Role |
+| Membre | Rôle |
 |---|---|
 | Mathys | Données : lecture et validation du CSV, mélange, séparation 80/20, normalisation |
-| James | Reseau et apprentissage : structure, initialisation, propagation avant, rétropropagation, entrainement |
+| James | Réseau et apprentissage : structure, initialisation, propagation avant, rétropropagation, entraînement |
 | Tim | Chef de projet : évaluation (RMSE, MAE, R2), fichiers de résultats, sauvegarde du modèle, prédiction au clavier, Makefile, documentation |
 
-Depot : https://github.com/matpaaa/c_neural
+Dépôt : https://github.com/matpaaa/c_neural
 
 ## Le problème
 
-L'entreprise fictive EcoSmart Building mesure la température interieure, la
-température exterieure, l'humidité, la luminosité et la présence. La relation
+L'entreprise fictive EcoSmart Building mesure la température intérieure, la
+température extérieure, l'humidité, la luminosité et la présence. La relation
 entre ces capteurs et la consommation n'est pas linéaire : une régression
-linéaire se trompe d'environ 41 kWh, ce qui motive l'usage d'un reseau de neurones.
+linéaire se trompe d'environ 41 kWh, ce qui motive l'usage d'un réseau de neurones.
 
 ## Architecture
 
-Reseau **5 -> 8 -> 4 -> 1** (89 paramètres : poids et biais).
+Réseau **5 -> 8 -> 4 -> 1** (89 paramètres : poids et biais).
 
-- Couches cachées : activation ReLU (sigmoide disponible via l'enum `Activation`).
-- Sortie : linéaire (regression).
-- Poids initialisés par la méthode de He, biais des couches cachées a 0,1.
+- Couches cachées : activation ReLU (sigmoïde disponible via l'enum `Activation`).
+- Sortie : linéaire (régression).
+- Poids initialisés par la méthode de He réduite de moitié (`FACTEUR_INIT = 0.5`),
+  biais des couches cachées à 0,5 (`BIAIS_CACHE`), biais de sortie à 0.
 - Les poids sont stockés dans des matrices : `W1[5][8]`, `W2[8][4]`, `W3[4][1]`
-  (matrices d'adjacence du graphe oriente pondéré).
-- Erreur : MSE ; apprentissage : retropropagation, taux `ETA = 0.01`,
+  (matrices d'adjacence du graphe orienté pondéré).
+- Erreur : MSE ; apprentissage : rétropropagation, pas `ETA = 0.1` décroissant
+  linéairement jusqu'à 5 % de sa valeur (`DECROISSANCE = 0.95`),
   `NB_EPOQUES = 2000`, mélange du jeu d'apprentissage à chaque époque.
 
 ## Données
@@ -45,13 +47,14 @@ Fichier `data/energie_batiment.csv` : 520 mesures, 6 colonnes
 - Normalisation min-max de toutes les colonnes (Conso comprise) : le minimum et
   le maximum sont calculés **sur l'apprentissage uniquement**, puis appliqués au test.
 
-## Arboréscence
+## Arborescence
 
 ```
 .
 ├── Makefile
 ├── README.md
 ├── CONTRIBUTIONS.md
+├── seed.sh         test sur 10 graines
 ├── include/        csv.h, reseau.h, apprentissage.h
 ├── src/            main.c, csv.c, reseau.c, apprentissage.c
 ├── data/           energie_batiment.csv
@@ -64,38 +67,46 @@ Prérequis : `gcc` et `make` (Linux, WSL ou macOS).
 
 ```bash
 make          # compile avec -Wall -Wextra -std=c99 (-lm), sans avertissement
-make clean    # supprime les fichiers compiles
+make clean    # supprime les fichiers compilés
 ```
 
-## Execution
+## Exécution
 
-Lancer le programme **depuis la racine du projet** (les chemins `data/` et
-`resultats/` sont relatifs) :
-
+Lancer le programme **depuis la racine du projet**
 ```bash
-./energie
+./energie            # entraîne avec la graine par défaut (7)
+./energie 12         # entraîne avec une autre graine
+./energie --predire  # recharge resultats/poids_finaux.txt et prédit, sans réentraîner
 ```
 
-Le programme :
+Le programme (mode d'entraînement) :
 
 1. charge et prépare les données ;
-2. entraine le reseau (affichage de la MSE toutes les 200 epoques) ;
+2. entraîne le réseau (affichage de la MSE toutes les 200 époques) ;
 3. évalue le modèle sur le jeu de test (RMSE, MAE, R2 en kWh) ;
 4. écrit les fichiers de résultats ;
 5. sauvegarde le modèle ;
 6. propose une prédiction au clavier (cinq valeurs à saisir, une par ligne).
 
-### Fichiers générés dans `résultats/`
+Le script `seed.sh` lance l'entraînement sur les graines 1 à 10 et affiche
+RMSE, MAE et R2 de chacune :
+
+```bash
+bash seed.sh
+```
+
+### Fichiers générés dans `resultats/`
 
 | Fichier | Contenu |
 |---|---|
 | `erreurs_epoques.csv` | `epoque;mse_train;mse_test` pour chaque époque (valeurs normalisées) |
 | `predictions_test.csv` | `reel;predit;ecart` en kWh sur les 104 lignes de test (`ecart = predit - reel`) |
-| `poids_finaux.txt` | architecture, activation, hyperparametres, min/max de normalisation, poids et biais |
+| `poids_finaux.txt` | architecture, activation, hyperparamètres, min/max de normalisation, poids et biais |
 
 ### Exemple de sortie
 
-#### Résultat sous windows : 
+#### Résultat sous Windows
+
 ```
 PS C:\ESGI\Projet_C_Neural\c_neural> ./energie 7
 520 mesures valides chargees : 416 apprentissage, 104 test
@@ -118,6 +129,7 @@ Autre prediction ? (o/n) : n
 ```
 
 #### Résultat sous Linux
+
 ```
 timeo@PCTimeo:/mnt/c/ESGI/Projet_C_Neural/c_neural$ ./energie 7
 520 mesures valides chargees : 416 apprentissage, 104 test
@@ -138,12 +150,14 @@ Presence (0 = vide, 1 = occupe) [0 ; 1] : 1
 Consommation predite : 219.7 kWh
 ```
 
-Resultat : RMSE < 15 kWh (objectif du sujet), contre environ 41 kWh pour la
-regression lineaire de reference.
+Résultat : RMSE < 15 kWh (objectif du sujet), contre environ 41 kWh pour la
+régression linéaire de référence.
 
-Remarque : les résultats dependent de la graine aléatoire (`GRAINE` dans
-`src/main.c`) ; une autre graine donne un autre résultat, d'ou l'analyse sur
-plusieurs graines dans le rapport.
+Remarque : les résultats dépendent de la graine aléatoire (par défaut 7, ou
+`./energie <graine>`). Sur 10 graines, la RMSE reste entre 10,5 et 12,8 kWh
+(moyenne d'environ 11,6). Les résultats diffèrent aussi entre Windows et Linux
+pour une même graine, car `rand()` n'est pas implémenté de la même façon :
+d'où les deux exemples ci-dessus.
 
 ## Vérification mémoire (Valgrind)
 
