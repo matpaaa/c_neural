@@ -1,13 +1,8 @@
-# Executables et compilation
-*.exe
 energie
 build/
-*.o
-*.d
 
-# Fichiers systeme
 .DS_Store
 
-# Sorties generees par le programme (le dossier reste suivi via .gitkeep)
-resultats/*
-/resultats.txt
+resultats/
+
+docs/
