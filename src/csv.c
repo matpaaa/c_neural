@@ -1,15 +1,8 @@
-/* csv.c - Lecture, melange, separation et normalisation des donnees
- 
- Mathys : tout le fichier (lecture et validation du CSV, tableau dynamique,
-          melange, normalisation min/max, preparation du Dataset)
- */
-
 #include "../include/csv.h"
 
 #include <ctype.h>
 #include <errno.h>
 #include <math.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,21 +31,18 @@ static int read_line(FILE *file, char line[CSV_LINE_CAPACITY])
     return character != EOF || length != 0;
 }
 
-/* Analyse une ligne "a,b,c,d,e,conso". Retourne 1 si les 6 champs sont
-   des nombres dans leurs plages et si Presence vaut 0 ou 1, sinon 0.
-   sample n'est modifie que si la ligne est valide. */
 static int parse_sample(const char *line, Data *sample)
 {
     static const double minimum[] = CSV_MIN_VALUES;
     static const double maximum[] = CSV_MAX_VALUES;
     double values[NB_DATA_ENTRIES + 1];
 
-    for (int field = 0; field <= NB_DATA_ENTRIES; field++) {
+    for (int column = 0; column <= NB_DATA_ENTRIES; column++) {
         char *end;
         errno = 0;
         double number = strtod(line, &end);
         if (end == line || errno == ERANGE || !isfinite(number) ||
-            number < minimum[field] || number > maximum[field]) {
+            number < minimum[column] || number > maximum[column]) {
             return 0;
         }
 
@@ -60,13 +50,12 @@ static int parse_sample(const char *line, Data *sample)
             end++;
         }
 
-        /* virgule apres chaque champ, fin de ligne apres le dernier */
-        char separator = field == NB_DATA_ENTRIES ? '\0' : ',';
-        if (*end != separator || (field == CSV_PRESENCE_COLUMN && number != 0 && number != 1)) {
+        char separator = column == NB_DATA_ENTRIES ? '\0' : ',';
+        if (*end != separator || (column == CSV_PRESENCE_COLUMN && number != 0 && number != 1)) {
             return 0;
         }
 
-        values[field] = number;
+        values[column] = number;
         line = end + 1;
     }
 
@@ -75,9 +64,6 @@ static int parse_sample(const char *line, Data *sample)
     return 1;
 }
 
-/* Lit le CSV dans un tableau alloue (a liberer par l'appelant).
-   Les lignes invalides sont signalees sur stderr puis ignorees.
-   Retourne 0 si OK, -1 en cas d'erreur. */
 int read_data_file(const char *path, Data **data, int *count)
 {
     *data = NULL;
@@ -89,39 +75,32 @@ int read_data_file(const char *path, Data **data, int *count)
         return -1;
     }
 
-    char line[CSV_LINE_CAPACITY];
-    Data *samples = NULL;
-    int used = 0;
-    int capacity = 0;
-    int line_number = 1;
-    int status;
+    Data *samples = malloc(CSV_INITIAL_CAPACITY * sizeof *samples);
+    if (samples == NULL) {
+        fprintf(stderr, "%s : allocation des mesures impossible\n", path);
+        goto failure;
+    }
 
-    read_line(file, line);  /* saute la ligne d'en-tete */
-    while ((status = read_line(file, line)) != 0) {
+    char line[CSV_LINE_CAPACITY];
+    int line_number = 1;
+    int used = 0;
+    int read_line_status;
+
+    /* Skip csv col name header */
+    read_line(file, line);
+
+    while ((read_line_status = read_line(file, line)) != 0) {
         Data sample;
         line_number++;
 
-        if (status < 0 || !parse_sample(line, &sample)) {
+        if (read_line_status < 0 || !parse_sample(line, &sample)) {
             fprintf(stderr, "%s, ligne %d : mesure invalide ignorée\n", path, line_number);
             continue;
         }
 
-        /* tableau plein : on double sa capacite */
-        if (used == capacity) {
-            if (capacity > INT_MAX / 2) {
-                fprintf(stderr, "%s : trop de mesures\n", path);
-                goto failure;
-            }
-            int new_capacity = capacity == 0 ? CSV_INITIAL_CAPACITY : capacity * 2;
-            Data *resized = samples == NULL
-                ? malloc(new_capacity * sizeof *samples)
-                : realloc(samples, new_capacity * sizeof *samples);
-            if (resized == NULL) {
-                fprintf(stderr, "%s : allocation des mesures impossible\n", path);
-                goto failure;
-            }
-            samples = resized;
-            capacity = new_capacity;
+        if (used == CSV_INITIAL_CAPACITY) {
+            fprintf(stderr, "%s : trop de mesures\n", path);
+            goto failure;
         }
 
         samples[used++] = sample;
@@ -135,7 +114,7 @@ int read_data_file(const char *path, Data **data, int *count)
     fclose(file);
     *data = samples;
     *count = used;
-    return 0;
+    return EXIT_SUCCESS;
 
 failure:
     fclose(file);
@@ -143,8 +122,6 @@ failure:
     return -1;
 }
 
-/* Melange Fisher-Yates avec une graine fixe : la separation train/test
-   est la meme a chaque execution (sur une meme plateforme). */
 void shuffle_data(Data *data, int count)
 {
     srand(CSV_SHUFFLE_SEED);
@@ -156,9 +133,6 @@ void shuffle_data(Data *data, int count)
     }
 }
 
-/* Normalisation min/max dans [0, 1]. Les min/max sont calcules sur les
-   train_count premieres lignes seulement, puis appliques a toutes les lignes.
-   Colonne NB_DATA_ENTRIES = Conso (result). */
 int normalize_data(Data *data, int count, int train_count, Normalization *normalization)
 {
     if (train_count == 0 || train_count > count) {
@@ -190,14 +164,13 @@ int normalize_data(Data *data, int count, int train_count, Normalization *normal
         }
     }
 
-    return 0;
+    return EXIT_SUCCESS;
 }
 
-/* Charge le CSV, melange, normalise puis separe : train = debut du tableau
-   (TRAIN_PERCENT %), test = la suite. train et test pointent dans data. */
 int prepare_data(const char *path, Dataset *dataset)
 {
     memset(dataset, 0, sizeof *dataset);
+
 
     if (read_data_file(path, &dataset->data, &dataset->count) != 0) {
         return -1;
@@ -221,10 +194,9 @@ int prepare_data(const char *path, Dataset *dataset)
     dataset->train = dataset->data;
     dataset->test = dataset->data + dataset->train_count;
     
-    return 0;
+    return EXIT_SUCCESS;
 }
 
-/* Libere data seul : train et test pointent dedans, ils ne se liberent pas */
 void free_dataset(Dataset *dataset)
 {
     free(dataset->data);

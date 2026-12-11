@@ -1,16 +1,3 @@
-/* main.c - projet c_neural
-   Mathys : donnees, James : reseau et entrainement, Tim : evaluation,
-   sauvegarde, prediction.
-
-   Mathys : preparation des donnees (prepare_data)
-   James  : creation du reseau et entrainement (initialiser_reseau, entrainer)
-   Tim    : arguments (graine, --predire), evaluation, fichiers de resultats,
-            sauvegarde du modele, prediction au clavier
-
-   Usage : ./energie            entraine avec la graine par defaut (la 7)
-           ./energie <graine>   entraine avec une autre graine
-           ./energie --predire  recharge le modele sauvegarde, sans reentrainer 
-*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
