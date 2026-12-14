@@ -10,13 +10,12 @@
 #include <string.h>
 #include "../include/reseau.h"
 
-/* Genere un nombre aleatoire entre min et max */
+
 static double rand_double(double min, double max) {
     return min + ((double)rand() / RAND_MAX) * (max - min);
 }
 
-/* Poids tires uniformement dans [-limite, limite], avec
-   limite = FACTEUR_INIT * sqrt(6 / nb_entrees_de_la_couche) (init. He reduite) */
+
 void initialiser_reseau(Reseau *r, Activation act) {
     int i, j;
     double limite;
@@ -51,20 +50,16 @@ void initialiser_reseau(Reseau *r, Activation act) {
     for (j = 0; j < N_OUT; j++) r->b3[j] = 0.0;
 }
 
-/* Fonction d'activation selon l'enum (ReLU ou sigmoide) */
 double activer(Activation act, double x) {
     if (act == ACT_SIGMOIDE) return 1.0 / (1.0 + exp(-x));
     return x > 0 ? x : 0.0;
 }
 
-/* Derivee de l'activation, calculee a partir de la valeur deja activee a */
 double derivee(Activation act, double a) {
     if (act == ACT_SIGMOIDE) return a * (1.0 - a);
     return a > 0 ? 1.0 : 0.0;
 }
 
-/* Ecrit une matrice (ou un vecteur vu comme 1 x n) : "nom lignes colonnes"
-   puis une ligne par rang. v pointe sur le premier element. */
 static const char *NOMS_COLONNES[NB_DATA_ENTRIES + 1] = {
     "TempInt", "TempExt", "Humid", "Luminosite", "Presence", "Conso"
 };
@@ -73,8 +68,6 @@ static const char *nom_activation(Activation act) {
     return act == ACT_SIGMOIDE ? "SIGMOIDE" : "RELU";
 }
 
-/* Ecrit une matrice (ou un vecteur vu comme 1 x n) : "nom lignes colonnes"
-   puis une ligne par rang. v pointe sur le premier element. */
 static void ecrire_matrice(FILE *f, const char *nom, const double *v, int lignes, int colonnes) {
     int i, j;
     fprintf(f, "\n%s %d %d\n", nom, lignes, colonnes);
@@ -85,8 +78,6 @@ static void ecrire_matrice(FILE *f, const char *nom, const double *v, int lignes
     }
 }
 
-/* Lit une matrice ecrite par ecrire_matrice et verifie nom et dimensions.
-   Retourne 0 si OK, -1 sinon. */
 static int lire_matrice(FILE *f, const char *nom, double *v, int lignes, int colonnes) {
     char mot[32];
     int l, c, i;
@@ -101,7 +92,6 @@ static int lire_matrice(FILE *f, const char *nom, double *v, int lignes, int col
     return 0;
 }
 
-/* Sauvegarde le modele. Retourne 0 si OK, -1 sinon. */
 int sauvegarder_modele(const char *chemin, const Reseau *r, const Normalization *norm, const Hyperparametres *hp) {
     FILE *f = fopen(chemin, "w");
     int i;
@@ -122,7 +112,6 @@ int sauvegarder_modele(const char *chemin, const Reseau *r, const Normalization 
         fprintf(f, "%s %.17g %.17g\n", NOMS_COLONNES[i], norm->min[i], norm->max[i]);
     }
 
-    /* les matrices C sont contigues en memoire : on les passe comme tableaux plats */
     ecrire_matrice(f, "W1", &r->W1[0][0], N_IN, N_H1);
     ecrire_matrice(f, "b1", r->b1, 1, N_H1);
     ecrire_matrice(f, "W2", &r->W2[0][0], N_H1, N_H2);
@@ -142,7 +131,6 @@ int sauvegarder_modele(const char *chemin, const Reseau *r, const Normalization 
     return 0;
 }
 
-/* Recharge un modele. Retourne 0 si OK, -1 si fichier absent ou invalide. */
 int charger_modele(const char *chemin, Reseau *r, Normalization *norm, Hyperparametres *hp) {
     FILE *f = fopen(chemin, "r");
     char mot[32], act[32];
@@ -153,9 +141,8 @@ int charger_modele(const char *chemin, Reseau *r, Normalization *norm, Hyperpara
         return -1;
     }
 
-    memset(r, 0, sizeof *r);    /* met aussi a zero les activations h1, h2, out */
+    memset(r, 0, sizeof *r); 
 
-    /* l'ordre de lecture suit exactement celui de sauvegarder_modele */
     if (fscanf(f, "%31s %d %d %d %d", mot, &a, &b, &c, &d) != 5 || strcmp(mot, "reseau") != 0 || a != N_IN || b != N_H1 || c != N_H2 || d != N_OUT) {
         goto erreur;
     }
