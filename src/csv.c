@@ -7,9 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Lit une ligne entiere. Retourne 1 si lue, 0 si fin de fichier,
-   -1 si invalide (trop longue ou caractere nul) : elle est quand meme
-   consommee jusqu'au '\n' pour rester alignee sur la ligne suivante. */
 static int read_line(FILE *file, char line[CSV_LINE_CAPACITY])
 {
     int length = 0;
