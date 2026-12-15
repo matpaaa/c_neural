@@ -1,0 +1,10 @@
+# Fichiers sources C
+*.c text eol=lf
+*.h text eol=lf
+
+# Scripts compilation
+*.sh text eol=lf
+
+# Fichiers de données et résultats
+*.csv text eol=lf
+*.txt text eol=lf
